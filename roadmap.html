@@ -1,0 +1,569 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .step-completed .step-circle {
+        background-color: #4ade80 !important;
+    }
+
+    .step-completed h3 {
+        color: #4ade80;
+        text-decoration: line-through;
+    }
+
+    /* Toast Notification Styles */
+    #toast-container {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 9999;
+    }
+
+    .toast {
+        background: rgba(15, 23, 42, 0.9);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(74, 222, 128, 0.3);
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        transform: translateX(120%);
+        transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        animation: slideIn 0.4s forwards;
+    }
+
+    @keyframes slideIn {
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    .toast i {
+        color: #4ade80;
+        font-size: 1.2rem;
+    }
+</style>
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+    <h1>{{ language|title }} Roadmap</h1>
+    <span class="btn-secondary">AI Tutor Active</span>
+</div>
+
+<div class="glass-card" style="margin-bottom: 2rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h3><i class="fas fa-chart-line"></i> Your Progress</h3>
+        <span id="progress-percentage" style="font-weight: bold; color: var(--primary);">0%</span>
+    </div>
+    <div
+        style="background: rgba(255,255,255,0.1); height: 12px; border-radius: 6px; overflow: hidden; margin-bottom: 1.5rem;">
+        <div id="progress-bar-fill"
+            style="background: linear-gradient(90deg, var(--primary), #a5b4fc); height: 100%; width: 0%; transition: width 0.5s ease-out;">
+        </div>
+    </div>
+    <button id="btn-generate-schedule" class="btn-secondary"
+        style="width: 100%; border: 1px dashed rgba(255,255,255,0.3);">
+        <i class="fas fa-calendar-alt"></i> Generate Smart Study Schedule
+    </button>
+</div>
+
+<div class="glass-card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2><i class="fas fa-map-signs"></i> Learning Path</h2>
+        <small style="color: rgba(255,255,255,0.5);">Total Topics: <span id="total-topics-count">{{ data['steps']|length
+                }}</span></small>
+    </div>
+    <ul style="list-style: none; margin-top: 2rem; border-left: 2px solid var(--glass-border); padding-left: 2rem;">
+        {% for step in data['steps'] %}
+        <li style="margin-bottom: 2rem; position: relative;"
+            class="{% if progress and loop.index <= progress.completed_modules %}step-completed{% endif %}">
+            <div class="step-circle"
+                style="--step-color: {{ step.color }}; position: absolute; left: -2.35rem; width: 1rem; height: 1rem; background-color: var(--step-color); border-radius: 50%;">
+                {% if progress and loop.index <= progress.completed_modules %} <i class="fas fa-check"
+                    style="color: black; font-size: 0.6rem; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                    </i>
+                    {% endif %}
+            </div>
+            <h3>{{ step.title }}</h3>
+            <p style="color: rgba(255,255,255,0.7);">{{ step.description }}</p>
+
+            <button class="btn-complete-step" data-step-title="{{ step.title }}"
+                style="position: absolute; top: 0; right: 0; background: rgba(74, 222, 128, 0.1); border: 1px solid rgba(74, 222, 128, 0.3); color: #4ade80; padding: 0.3rem 0.6rem; border-radius: 6px; cursor: pointer; font-size: 0.75rem; transition: all 0.3s; z-index: 5;">
+                <i class="fas fa-check"></i> Mark as Complete
+            </button>
+
+            {% if step.notes %}
+            <button class="btn-notes-toggle"
+                style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; margin-top: 0.5rem; transition: background 0.3s;">
+                <i class="fas fa-chevron-down"></i> View Study Notes
+            </button>
+
+            <div class="notes-content"
+                style="display: none; margin-top: 1rem; padding: 1.5rem; background: rgba(0,0,0,0.3); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); animation: fadeIn 0.3s ease-out;">
+                <div style="margin-bottom: 1.5rem;">
+                    <h4 style="color: #4ade80; margin-bottom: 0.5rem;"><i class="fas fa-info-circle"></i> Explanation
+                    </h4>
+                    <p style="line-height: 1.6; color: rgba(255,255,255,0.9);">{{ step.notes.explanation }}</p>
+                </div>
+
+                {% if step.notes.example %}
+                <div style="margin-bottom: 1.5rem;">
+                    <h4 style="color: #ffd343; margin-bottom: 0.5rem;"><i class="fas fa-code"></i> Sample Code</h4>
+                    <pre
+                        style="background: #1e1e1e; padding: 1rem; border-radius: 8px; overflow-x: auto; font-family: 'Consolas', monospace; font-size: 0.9rem; border: 1px solid rgba(255,255,255,0.1);"><code style="color: #d1d1d1;">{{ step.notes.example }}</code></pre>
+                </div>
+                {% endif %}
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <h4 style="color: #ef4444; margin-bottom: 0.5rem;"><i class="fab fa-youtube"></i> Video
+                            Tutorials</h4>
+                        <ul style="list-style: none; padding: 0;">
+                            {% for link in step.notes.video_links %}
+                            <li style="margin-bottom: 0.5rem;">
+                                <a href="{{ link.url }}" target="_blank"
+                                    style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">
+                                    <i class="fas fa-external-link-alt" style="font-size: 0.7rem;"></i> {{ link.title }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    <div>
+                        <h4 style="color: #3b82f6; margin-bottom: 0.5rem;"><i class="fas fa-bookmark"></i> Resources
+                        </h4>
+                        <ul style="list-style: none; padding: 0;">
+                            {% for link in step.notes.reading_links %}
+                            <li style="margin-bottom: 0.5rem;">
+                                <a href="{{ link.url }}" target="_blank"
+                                    style="color: #60a5fa; text-decoration: none; font-size: 0.9rem;">
+                                    <i class="fas fa-external-link-alt" style="font-size: 0.7rem;"></i> {{ link.title }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: 1.5rem;">
+                    <h4 style="color: #a855f7; margin-bottom: 0.5rem;"><i class="fas fa-pencil-alt"></i> Practice
+                        Problems</h4>
+                    <ul style="padding-left: 1.2rem; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                        {% for exercise in step.notes.exercises %}
+                        <li style="margin-bottom: 0.4rem;">{{ exercise }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                {% if step.notes.interview_questions %}
+                <div>
+                    <h4 style="color: #f97316; margin-bottom: 0.5rem;"><i class="fas fa-user-tie"></i> Interview
+                        Questions</h4>
+                    <ul style="padding-left: 1.2rem; color: rgba(255,255,255,0.8); font-size: 0.9rem;">
+                        {% for q in step.notes.interview_questions %}
+                        <li style="margin-bottom: 0.4rem;">{{ q }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Verify / Doubt Toggle -->
+<div class="glass-card" style="margin-bottom: 2rem; margin-top: 2rem;">
+    <div style="display: flex; border-bottom: 1px solid rgba(255,255,255,0.1); margin-bottom: 1rem;">
+        <button id="tab-verify" class="tab-btn active"
+            style="padding: 0.5rem 1rem; background: none; border: none; color: white; border-bottom: 2px solid #4ade80; cursor: pointer;">
+            <i class="fas fa-check-circle"></i> Verify Progress
+        </button>
+        <button id="tab-doubt" class="tab-btn"
+            style="padding: 0.5rem 1rem; background: none; border: none; color: rgba(255,255,255,0.7); cursor: pointer;">
+            <i class="fas fa-question-circle"></i> Doubt Scanner
+        </button>
+    </div>
+
+    <!-- Verify Section -->
+    <div id="section-verify">
+        <p style="color: rgba(255,255,255,0.7); margin-bottom: 1rem;">Scan a QR code to mark a step as complete.</p>
+        <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+            <button id="btn-show-scanner" class="btn-primary"><i class="fas fa-camera"></i> Scan QR</button>
+            <button id="btn-show-upload" class="btn-secondary"><i class="fas fa-upload"></i> Upload QR Image</button>
+        </div>
+
+        <div id="scanner-ui" style="display: none;">
+            <div id="reader"
+                style="width: 100%; max-width: 500px; margin: 0 auto; border-radius: 10px; overflow: hidden;"></div>
+            <button id="btn-stop-scan" class="btn-secondary" style="margin-top: 1rem;">Cancel Scan</button>
+        </div>
+
+        <div id="upload-ui" style="display: none;">
+            <input type="file" id="qr-input-file" accept="image/*"
+                style="display: block; width: 100%; padding: 1rem; background: rgba(255,255,255,0.1); border-radius: 10px; color: white;">
+        </div>
+
+        <div id="scan-result" style="margin-top: 1rem; padding: 1rem; border-radius: 10px; display: none;"></div>
+    </div>
+
+    <!-- Doubt Section -->
+    <div id="section-doubt" style="display: none;">
+        <p style="color: rgba(255,255,255,0.7); margin-bottom: 1rem;">Upload a screenshot of code or error to get AI
+            help.</p>
+
+        <div style="margin-bottom: 1rem;">
+            <input type="file" id="doubt-input-file" accept="image/*" style="display: none;">
+            <button onclick="document.getElementById('doubt-input-file').click()" class="btn-primary"
+                style="width: 100%; margin-bottom: 1rem;">
+                <i class="fas fa-cloud-upload-alt"></i> Upload Code Image
+            </button>
+            <textarea id="doubt-text" placeholder="Add a specific question (optional)..."
+                style="width: 100%; padding: 1rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: white; margin-bottom: 1rem;"></textarea>
+            <button id="btn-analyze-doubt" class="btn-secondary" style="width: 100%;">
+                <i class="fas fa-magic"></i> Analyze & Ask AI
+            </button>
+        </div>
+        <div id="doubt-loading" style="display: none; color: #ffd343; text-align: center;">
+            <i class="fas fa-spinner fa-spin"></i> Analyzing image...
+        </div>
+    </div>
+</div>
+
+<!-- Chat Widget -->
+<div class="chat-widget">
+    <div class="chat-header">
+        <i class="fas fa-robot"></i> AI Tutor
+    </div>
+    <div class="chat-messages" id="chat-messages">
+        <div class="message bot-msg">
+            Hello! I'm your AI Tutor. Ask me anything about {{ language }} or use the Doubt Scanner!
+        </div>
+    </div>
+    <div class="chat-input-area">
+        <input type="text" id="chat-input" placeholder="Type your doubt..." style="flex: 1;">
+        <input type="hidden" id="chat-context-language" value="{{ language }}">
+        <button id="send-btn" class="btn-primary"><i class="fas fa-paper-plane"></i></button>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        // Toggles
+        const tabVerify = document.getElementById('tab-verify');
+        const tabDoubt = document.getElementById('tab-doubt');
+        const sectionVerify = document.getElementById('section-verify');
+        const sectionDoubt = document.getElementById('section-doubt');
+
+        function switchTab(tab) {
+            if (tab === 'verify') {
+                tabVerify.style.borderBottom = '2px solid #4ade80';
+                tabVerify.style.color = 'white';
+                tabDoubt.style.borderBottom = 'none';
+                tabDoubt.style.color = 'rgba(255,255,255,0.7)';
+                sectionVerify.style.display = 'block';
+                sectionDoubt.style.display = 'none';
+            } else {
+                tabDoubt.style.borderBottom = '2px solid #4ade80';
+                tabDoubt.style.color = 'white';
+                tabVerify.style.borderBottom = 'none';
+                tabVerify.style.color = 'rgba(255,255,255,0.7)';
+                sectionDoubt.style.display = 'block';
+                sectionVerify.style.display = 'none';
+            }
+        }
+
+        tabVerify.addEventListener('click', () => switchTab('verify'));
+        tabDoubt.addEventListener('click', () => switchTab('doubt'));
+
+        // ================= QR Verify Logic =================
+        const btnShowScanner = document.getElementById('btn-show-scanner');
+        const btnShowUpload = document.getElementById('btn-show-upload');
+        const scannerUI = document.getElementById('scanner-ui');
+        const uploadUI = document.getElementById('upload-ui');
+        const btnStopScan = document.getElementById('btn-stop-scan');
+        const qrInputFile = document.getElementById('qr-input-file');
+        const scanResult = document.getElementById('scan-result');
+        let html5QrCode;
+
+        function showResult(message, isSuccess) {
+            scanResult.style.display = 'block';
+            scanResult.style.backgroundColor = isSuccess ? 'rgba(74, 222, 128, 0.2)' : 'rgba(239, 68, 68, 0.2)';
+            scanResult.style.border = isSuccess ? '1px solid #4ade80' : '1px solid #ef4444';
+            scanResult.innerHTML = isSuccess ? `<i class="fas fa-check-circle"></i> ${message}` : `<i class="fas fa-times-circle"></i> ${message}`;
+        }
+
+        function verifyToken(token) {
+            fetch('/verify-scan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: token }),
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        showResult(`Verified: ${data.message}`, true);
+                        setTimeout(() => window.location.reload(), 2000);
+                    } else {
+                        showResult(`Error: ${data.message}`, false);
+                    }
+                })
+                .catch((error) => {
+                    showResult('Network error while verifying', false);
+                    console.error('Error:', error);
+                });
+        }
+
+        btnShowScanner.addEventListener('click', () => {
+            scannerUI.style.display = 'block';
+            uploadUI.style.display = 'none';
+            scanResult.style.display = 'none';
+
+            html5QrCode = new Html5Qrcode("reader");
+            const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+            html5QrCode.start({ facingMode: "environment" }, config, (decodedText, decodedResult) => {
+                html5QrCode.stop().then((ignore) => {
+                    scannerUI.style.display = 'none';
+                    verifyToken(decodedText);
+                }).catch((err) => { console.log("Stop failed: ", err); });
+            }, (errorMessage) => { }).catch(err => {
+                showResult(`Camera error: ${err}`, false);
+            });
+        });
+
+        btnStopScan.addEventListener('click', () => {
+            if (html5QrCode) {
+                html5QrCode.stop().then(() => {
+                    scannerUI.style.display = 'none';
+                }).catch(err => console.log(err));
+            } else {
+                scannerUI.style.display = 'none';
+            }
+        });
+
+        btnShowUpload.addEventListener('click', () => {
+            uploadUI.style.display = 'block';
+            scannerUI.style.display = 'none';
+            scanResult.style.display = 'none';
+            if (html5QrCode && html5QrCode.isScanning) html5QrCode.stop();
+        });
+
+        qrInputFile.addEventListener('change', e => {
+            if (e.target.files.length == 0) return;
+            const imageFile = e.target.files[0];
+            const html5QrCode = new Html5Qrcode("reader");
+            html5QrCode.scanFile(imageFile, true)
+                .then(decodedText => { verifyToken(decodedText); })
+                .catch(err => { showResult(`Error scanning file: ${err}`, false); });
+        });
+
+        // ================= Doubt Scanner Logic =================
+        const doubtInputFile = document.getElementById('doubt-input-file');
+        const btnAnalyzeDoubt = document.getElementById('btn-analyze-doubt');
+        const doubtText = document.getElementById('doubt-text');
+        const doubtLoading = document.getElementById('doubt-loading');
+
+        btnAnalyzeDoubt.addEventListener('click', () => {
+            if (doubtInputFile.files.length === 0) {
+                alert("Please upload an image first.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('image', doubtInputFile.files[0]);
+            formData.append('message', doubtText.value || "Explain this code");
+            formData.append('language', document.getElementById('chat-context-language').value);
+
+            doubtLoading.style.display = 'block';
+
+            fetch('/analyze-doubt', {
+                method: 'POST',
+                body: formData
+            })
+                .then(response => response.json())
+                .then(data => {
+                    doubtLoading.style.display = 'none';
+                    if (data.status === 'success') {
+                        // Inject into Chatbot
+                        const chatMessages = document.getElementById('chat-messages');
+
+                        // User message (Image)
+                        const userMsgDiv = document.createElement('div');
+                        userMsgDiv.className = 'message user-msg';
+                        userMsgDiv.innerHTML = `<i class="fas fa-image"></i> Image uploaded`;
+                        chatMessages.appendChild(userMsgDiv);
+
+                        // Bot response
+                        const botMsgDiv = document.createElement('div');
+                        botMsgDiv.className = 'message bot-msg';
+                        botMsgDiv.innerText = data.response;
+                        chatMessages.appendChild(botMsgDiv);
+
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    } else {
+                        alert('Analysis failed: ' + data.message);
+                    }
+                })
+                .catch(err => {
+                    doubtLoading.style.display = 'none';
+                    alert('Network error: ' + err);
+                });
+        });
+
+        // ================= Progress Tracking Logic =================
+        function updateProgressBar() {
+            const total = document.querySelectorAll('.btn-complete-step').length;
+            const completed = document.querySelectorAll('.step-completed').length;
+            const percentage = Math.round((completed / total) * 100);
+
+            document.getElementById('progress-bar-fill').style.width = percentage + '%';
+            document.getElementById('progress-percentage').innerText = percentage + '%';
+
+            // Persist to backend
+            const lang = "{{ language }}";
+            fetch('/api/update-progress', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    language: lang,
+                    completed_count: completed,
+                    total_count: total
+                })
+            });
+        }
+
+        // Initialize progress on load
+        updateProgressBar();
+
+        // ================= Completion Button Logic =================
+        const motivations = [
+            "Great job! Keep pushing forward!",
+            "Amazing progress! You're doing great!",
+            "Another step closer to mastery!",
+            "Level up! Keep the momentum going!",
+            "Fantastic! Your hard work is paying off!",
+            "Excellent! On to the next challenge!",
+            "You're on fire! Stay focused and keep learning!",
+            "Brilliant! You've got this!",
+            "One more topic down, many more skills gained!",
+            "Success is built one step at a time. well done!"
+        ];
+
+        function showToast(message, icon = 'fa-trophy') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas ${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.transform = 'translateX(120%)';
+                setTimeout(() => toast.remove(), 400);
+            }, 4000);
+        }
+
+        const completeBtns = document.querySelectorAll('.btn-complete-step');
+        completeBtns.forEach(btn => {
+            btn.addEventListener('click', function () {
+                const li = this.closest('li');
+                const title = this.getAttribute('data-step-title');
+                const isCompleted = li.classList.toggle('step-completed');
+
+                if (isCompleted) {
+                    this.innerHTML = '<i class="fas fa-undo"></i> Undo Complete';
+                    this.style.background = 'rgba(239, 68, 68, 0.1)';
+                    this.style.borderColor = 'rgba(239, 68, 68, 0.3)';
+                    this.style.color = '#ef4444';
+
+                    // Show Popup (Toast)
+                    const randomMsg = motivations[Math.floor(Math.random() * motivations.length)];
+                    showToast(randomMsg);
+                } else {
+                    this.innerHTML = '<i class="fas fa-check"></i> Mark as Complete';
+                    this.style.background = 'rgba(74, 222, 128, 0.1)';
+                    this.style.borderColor = 'rgba(74, 222, 128, 0.3)';
+                    this.style.color = '#4ade80';
+                }
+                updateProgressBar();
+            });
+        });
+
+        // ================= Smart Schedule Logic =================
+        const btnGenSchedule = document.getElementById('btn-generate-schedule');
+        btnGenSchedule.addEventListener('click', function () {
+            const topics = Array.from(document.querySelectorAll('.btn-complete-step'))
+                .map(btn => btn.getAttribute('data-step-title'));
+
+            this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            this.disabled = true;
+
+            fetch('/api/generate-schedule', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    language: "{{ language }}",
+                    topics: topics
+                })
+            })
+                .then(res => res.json())
+                .then(data => {
+                    this.innerHTML = '<i class="fas fa-check"></i> Schedule Generated!';
+                    showToast("Your study schedule has been created! Check your dashboard.", "fa-calendar-check");
+                    setTimeout(() => {
+                        this.innerHTML = '<i class="fas fa-calendar-alt"></i> Generate Smart Study Schedule';
+                        this.disabled = false;
+                    }, 3000);
+                })
+                .catch(err => {
+                    this.innerHTML = '<i class="fas fa-calendar-alt"></i> Generate Smart Study Schedule';
+                    this.disabled = false;
+                    alert("Error generating schedule");
+                });
+        });
+
+        // ================= Study Reminders (Mock logic for MVP) =================
+        const reminderMessages = [
+            "Your next study session starts in 10 minutes!",
+            "Time to dive back into {{ language }}!",
+            "Stay consistent! Your goals are within reach.",
+            "Ready for another topic? Your brain is waiting!",
+            "Pro-tip: A 30-minute focused session is better than 2 hours of distraction."
+        ];
+
+        // Show a reminder every 5 minutes while on the page (simulated)
+        setInterval(() => {
+            const randomReminder = reminderMessages[Math.floor(Math.random() * reminderMessages.length)];
+            showToast(randomReminder, "fa-clock");
+        }, 300000); // 5 minutes
+
+        // ================= Notes Toggle Logic =================
+        const notesToggles = document.querySelectorAll('.btn-notes-toggle');
+        notesToggles.forEach(toggle => {
+            toggle.addEventListener('click', function () {
+                const content = this.nextElementSibling;
+                const isHidden = content.style.display === 'none' || content.style.display === '';
+
+                content.style.display = isHidden ? 'block' : 'none';
+                this.innerHTML = isHidden ?
+                    '<i class="fas fa-chevron-up"></i> Hide Study Notes' :
+                    '<i class="fas fa-chevron-down"></i> View Study Notes';
+
+                if (isHidden) {
+                    this.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    });
+</script>
+{% endblock %}

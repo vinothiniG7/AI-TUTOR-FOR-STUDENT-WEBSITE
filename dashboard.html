@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h1 style="margin-bottom: 2rem;">Welcome Back, {{ user.username }}!</h1>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem;">
+
+    <!-- Left Column: Scheduler & Schedule List -->
+    <div>
+        <div class="glass-card">
+            <h3><i class="fas fa-calendar-plus"></i> Schedule Learning</h3>
+            <form action="{{ url_for('add_schedule') }}" method="POST"
+                style="margin-top: 1.5rem; display: grid; gap: 1rem; grid-template-columns: 1fr 1fr 1fr auto;">
+                <input type="text" name="title" placeholder="Topic (e.g. Lists)" required>
+                <input type="date" name="date" required>
+                <input type="time" name="time" required>
+                <button type="submit" class="btn-primary">Add</button>
+            </form>
+        </div>
+
+        <h3 style="margin-bottom: 1rem;">Your Schedule</h3>
+        <div class="schedule-list">
+            {% if schedules %}
+            {% for item in schedules %}
+            <div class="glass-card"
+                style="padding: 1rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                <div>
+                    <h4 style="color: var(--primary);">{{ item.title }}</h4>
+                    <small>{{ item.date }} at {{ item.time }}</small>
+                </div>
+                <i class="fas fa-check-circle" style="color: var(--glass-border); font-size: 1.5rem;"></i>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p style="color: rgba(255,255,255,0.5);">No scheduled tasks yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Right Column: Progress -->
+    <div>
+        <div class="glass-card">
+            <h3><i class="fas fa-chart-line"></i> Learning Progress</h3>
+            {% if progress_data %}
+            {% for p in progress_data %}
+            <div style="margin-top: 2rem;">
+                <p style="margin-bottom: 0.5rem; display: flex; justify-content: space-between;">
+                    <span>{{ p.name }}</span>
+                    <span>{{ p.percentage }}%</span>
+                </p>
+                <div style="background: rgba(255,255,255,0.1); height: 8px; border-radius: 4px; overflow: hidden;">
+                    <div style="background: var(--primary); height: 100%; width: {{ p.percentage }}%;"></div>
+                </div>
+                <small style="color: rgba(255,255,255,0.4);">Status: {{ p.status }}</small>
+            </div>
+            {% endfor %}
+            {% else %}
+            <p style="color: rgba(255,255,255,0.4); margin-top: 2rem;">Start a roadmap to see progress!</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

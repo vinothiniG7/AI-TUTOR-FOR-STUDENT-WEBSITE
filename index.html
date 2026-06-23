@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="text-align: center; margin: 4rem 0;">
+    <h1
+        style="font-size: 3.5rem; margin-bottom: 1rem; background: linear-gradient(to right, #fff, #a5b4fc); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+        Master Any Tech Stack
+    </h1>
+    <p style="font-size: 1.2rem; color: #cbd5e1; max-width: 600px; margin: 0 auto 2rem;">
+        Structured roadmaps, progress tracking, and an AI tutor to clear your doubts instantly.
+    </p>
+    {% if not current_user.is_authenticated %}
+    <a href="{{ url_for('register') }}" class="btn-primary" style="font-size: 1.2rem; padding: 1rem 2.5rem;">Start
+        Learning Now</a>
+    {% endif %}
+</div>
+
+<h2 style="margin-bottom: 2rem; border-left: 5px solid var(--primary); padding-left: 1rem;">Trending Roadmaps</h2>
+
+<div class="roadmap-grid">
+    <a href="{{ url_for('roadmap', language='python') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fab fa-python" style="font-size: 3rem; color: #ffd343; margin-bottom: 1rem;"></i>
+            <h3>Python Developer</h3>
+            <p>Master Python from basics to advanced data science and web development.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='javascript') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fab fa-js" style="font-size: 3rem; color: #f7df1e; margin-bottom: 1rem;"></i>
+            <h3>JavaScript Fullstack</h3>
+            <p>Become a full-stack developer with MERN stack and modern JS.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='react') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fab fa-react" style="font-size: 3rem; color: #61dafb; margin-bottom: 1rem;"></i>
+            <h3>React Specialist</h3>
+            <p>Deep dive into the React ecosystem, Redux, and Next.js.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='datascience') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fas fa-database" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem;"></i>
+            <h3>Data Scientist</h3>
+            <p>Learn SQL, Statistics, Machine Learning, and AI.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='dataanalytics') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fas fa-chart-line" style="font-size: 3rem; color: #3b82f6; margin-bottom: 1rem;"></i>
+            <h3>Data Analytics</h3>
+            <p>Clean data, perform stats, and build stunning BI dashboards.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='java') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fab fa-java" style="font-size: 3rem; color: #f8981d; margin-bottom: 1rem;"></i>
+            <h3>Java Backend</h3>
+            <p>Master Java, OOP, Multithreading, and Spring Boot APIs.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='excel') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fas fa-file-excel" style="font-size: 3rem; color: #107c10; margin-bottom: 1rem;"></i>
+            <h3>Excel Specialist</h3>
+            <p>Master advanced formulas, Pivot Tables, and Power Query.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='devops') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fas fa-infinity" style="font-size: 3rem; color: #2496ed; margin-bottom: 1rem;"></i>
+            <h3>DevOps Engineer</h3>
+            <p>Automate with Docker, Kubernetes, and CI/CD pipelines.</p>
+        </div>
+    </a>
+
+    <a href="{{ url_for('roadmap', language='aiml') }}" style="text-decoration: none; color: inherit;">
+        <div class="glass-card roadmap-card">
+            <i class="fas fa-brain" style="font-size: 3rem; color: #a855f7; margin-bottom: 1rem;"></i>
+            <h3>AI & ML Expert</h3>
+            <p>Build NLP, Computer Vision, and Deep Learning models.</p>
+        </div>
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="auth-container glass-card">
+    <h2 style="margin-bottom: 2rem;">Create Account</h2>
+    <form method="POST" action="{{ url_for('register') }}">
+        <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" required placeholder="JohnDoe">
+        </div>
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email" required placeholder="john@example.com">
+        </div>
+        <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn-primary" style="width: 100%;">Sign Up</button>
+    </form>
+    <p style="margin-top: 1rem; font-size: 0.9rem;">
+        Already have an account? <a href="{{ url_for('login') }}" style="color: var(--primary);">Login</a>
+    </p>
+</div>
+{% endblock %}
